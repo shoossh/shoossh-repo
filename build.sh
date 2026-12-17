@@ -128,10 +128,10 @@ fi
 
 latest=$(echo "$tags" | head -1)
 if [ "$signed" = no ]; then
-	source_line="deb [trusted=yes] $BASE_URL $SUITE $COMPONENT"
-	key_step="<p><strong>This repository isn't signed yet.</strong> Use it only for testing: with <code>trusted=yes</code>, apt installs whatever the server sends.</p>"
+	trust="Trusted: yes"
+	key_step="<p><strong>This repository isn't signed yet.</strong> Use it only for testing: with <code>Trusted: yes</code>, apt installs whatever the server sends.</p>"
 else
-	source_line="deb [signed-by=/usr/share/keyrings/shoossh-archive-keyring.gpg] $BASE_URL $SUITE $COMPONENT"
+	trust="Signed-By: /usr/share/keyrings/shoossh-archive-keyring.gpg"
 	key_step="<pre>sudo curl -fsSL -o /usr/share/keyrings/shoossh-archive-keyring.gpg $BASE_URL/shoossh-archive-keyring.gpg</pre>
 <p>The key's fingerprint is <code>$fpr</code>.</p>"
 fi
@@ -145,7 +145,13 @@ cat > index.html <<EOF
 <h1>shoossh apt repository</h1>
 <p>Debian packages of <a href="https://github.com/$SOURCE_REPO">shoossh</a>, for Debian and Ubuntu on amd64 and arm64. The latest is ${latest#v}.</p>
 $key_step
-<pre>echo '$source_line' | sudo tee /etc/apt/sources.list.d/shoossh.list
+<pre>sudo tee /etc/apt/sources.list.d/shoossh.sources &lt;&lt;'END'
+Types: deb
+URIs: $BASE_URL
+Suites: $SUITE
+Components: $COMPONENT
+$trust
+END
 sudo apt update
 sudo apt install shoossh-verifier   # on a server; shoossh on a client</pre>
 <p>Packages: <code>shoossh</code>, <code>shoossh-verifier</code>, <code>shoossh-sudo</code>, <code>shoossh-sshd-test</code>. See the <a href="https://github.com/$SOURCE_REPO#readme">shoossh README</a>.</p>
