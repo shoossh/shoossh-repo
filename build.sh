@@ -115,7 +115,6 @@ if [ -n "${APT_SIGNING_KEY:-}" ]; then
 		--clearsign -o "$dist/InRelease" "$dist/Release"
 	gpg --batch --yes --pinentry-mode loopback --local-user "$fpr" --digest-algo SHA512 \
 		--armor --detach-sign -o "$dist/Release.gpg" "$dist/Release"
-	gpg --batch --export "$fpr" > shoossh-archive-keyring.gpg
 	gpg --batch --armor --export "$fpr" > shoossh-archive-keyring.asc
 	signed="yes, by $fpr"
 	echo "build.sh: signed by $fpr" >&2
@@ -131,10 +130,18 @@ if [ "$signed" = no ]; then
 	trust="Trusted: yes"
 	key_step="<p><strong>This repository isn't signed yet.</strong> Use it only for testing: with <code>Trusted: yes</code>, apt installs whatever the server sends.</p>"
 else
-	trust="Signed-By: /usr/share/keyrings/shoossh-archive-keyring.gpg"
-	key_step="<pre>sudo curl -fsSL -o /usr/share/keyrings/shoossh-archive-keyring.gpg $BASE_URL/shoossh-archive-keyring.gpg</pre>
-<p>The key's fingerprint is <code>$fpr</code>.</p>"
+	# The key goes in the .sources file itself (apt 2.3.10 and later):
+	# indented one space, with a blank line written as ".".
+	trust="Signed-By:
+$(sed -e 's/^$/./' -e 's/^/ /' shoossh-archive-keyring.asc)"
+	key_step="<p>The repository's public key is in the file itself, under <code>Signed-By</code>. Its fingerprint is <code>$fpr</code>: check it against the one in shoossh's README. The same file is at <a href=\"shoossh.sources\">shoossh.sources</a>.</p>"
 fi
+sources="Types: deb
+URIs: $BASE_URL
+Suites: $SUITE
+Components: $COMPONENT
+$trust"
+[ "$signed" = no ] || printf '%s\n' "$sources" > shoossh.sources
 cat > index.html <<EOF
 <!DOCTYPE html>
 <html lang="en">
@@ -146,11 +153,7 @@ cat > index.html <<EOF
 <p>Debian packages of <a href="https://github.com/$SOURCE_REPO">shoossh</a>, for Debian and Ubuntu on amd64 and arm64. The latest is ${latest#v}.</p>
 $key_step
 <pre>sudo tee /etc/apt/sources.list.d/shoossh.sources &lt;&lt;'END'
-Types: deb
-URIs: $BASE_URL
-Suites: $SUITE
-Components: $COMPONENT
-$trust
+$sources
 END
 sudo apt update
 sudo apt install shoossh-verifier   # on a server; shoossh on a client</pre>

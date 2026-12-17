@@ -18,17 +18,18 @@ sudo apt update
 sudo apt install shoossh-verifier   # on a server; shoossh on a client
 ```
 
-Once it's signed, fetch the key and name it with `Signed-By` instead of `Trusted: yes`:
+Once it's signed, `Signed-By` replaces `Trusted: yes` and holds the repository's public key itself, as apt 2.3.10 and later allow, so there's no separate keyring file. The [repository's page](https://shoossh.github.io/shoossh-repo) then shows the whole file, which is also at `shoossh.sources` there. It looks like this:
 
-```sh
-sudo curl -fsSL -o /usr/share/keyrings/shoossh-archive-keyring.gpg https://shoossh.github.io/shoossh-repo/shoossh-archive-keyring.gpg
-sudo tee /etc/apt/sources.list.d/shoossh.sources <<'END'
+```
 Types: deb
 URIs: https://shoossh.github.io/shoossh-repo
 Suites: stable
 Components: main
-Signed-By: /usr/share/keyrings/shoossh-archive-keyring.gpg
-END
+Signed-By:
+ -----BEGIN PGP PUBLIC KEY BLOCK-----
+ .
+ mDMEZ...
+ -----END PGP PUBLIC KEY BLOCK-----
 ```
 
 Check the key's fingerprint against the one shoossh's README gives before trusting it.
@@ -54,7 +55,7 @@ gpg --batch --passphrase '' --quick-gen-key "shoossh apt repository" ed25519 sig
 gpg --armor --export-secret-keys "shoossh apt repository"   # the secret
 ```
 
-The next run signs the suite and publishes the public key as `shoossh-archive-keyring.gpg` and `.asc`.
+The next run signs the suite, puts the public key in the page's `.sources` file and `shoossh.sources`, and publishes it on its own as `shoossh-archive-keyring.asc`.
 
 ## Limits
 
