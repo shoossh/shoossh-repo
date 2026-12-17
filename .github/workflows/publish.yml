@@ -1,0 +1,77 @@
+# Builds the apt repository from shoossh's published releases and deploys
+# it to GitHub Pages: every 6 hours, when started by hand, and on a push
+# to main. A scheduled run deploys only when the releases or the signing
+# changed.
+#
+# The repository is signed when the APT_SIGNING_KEY secret holds a GPG
+# private key; until then it's unsigned.
+#
+# Actions are GitHub's own, pinned to a commit, so a moved tag can't change
+# what runs here.
+name: publish
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.changed.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install apt-ftparchive
+        run: command -v apt-ftparchive || { sudo apt-get update && sudo apt-get install -y apt-utils; }
+
+      - name: Build the repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: ./build.sh
+
+      - name: Has anything changed?
+        id: changed
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          live=$(curl -fsSL "$BASE_URL/versions.txt" || true)
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$live" = "$(cat site/versions.txt)" ]; then
+            echo "Nothing new since the last deploy." >> "$GITHUB_STEP_SUMMARY"
+            echo changed=false >> "$GITHUB_OUTPUT"
+          else
+            { echo '```'; cat site/versions.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo changed=true >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.changed.outputs.changed == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
