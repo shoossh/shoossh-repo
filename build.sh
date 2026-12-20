@@ -157,7 +157,7 @@ $sources
 END
 sudo apt update
 sudo apt install shoossh-verifier   # on a server; shoossh on a client</pre>
-<p>Packages: <code>shoossh</code>, <code>shoossh-verifier</code>, <code>shoossh-sudo</code>, <code>shoossh-sshd-test</code>. See the <a href="https://github.com/$SOURCE_REPO#readme">shoossh README</a>.</p>
+<p>Packages: <code>shoossh</code>, <code>shoossh-verifier</code>, <code>shoossh-pam</code>, <code>shoossh-sshd-test</code>. See the <a href="https://github.com/$SOURCE_REPO#readme">shoossh README</a>.</p>
 </body>
 </html>
 EOF
